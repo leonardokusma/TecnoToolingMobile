@@ -1,6 +1,9 @@
 import { Feather } from '@expo/vector-icons'; // Para o ícone de enviar
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState } from 'react';
+
 import {
+    Alert,
     Image,
     StyleSheet,
     Text,
@@ -9,42 +12,89 @@ import {
     View
 } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import logoHeader from '../../../../assets/LOGO COR HORIZONTAL_SEM FUNDO_PNG.png';
 
 export default function Chat() {
     // Estado para armazenar o texto que está sendo digitado
-    const [inputText, setInputText] = useState('');
+    const api =  'http://192.168.0.103:3001/chat/ask'
+
     
     // Estado com algumas mensagens de exemplo
+    const [inputText, setInputText] = useState('');
+    const [isLoading, setIsLoading] = useState(false); // Novo estado para controlar o carregamento
+    
     const [messages, setMessages] = useState([
         { id: 1, text: 'Olá! Como posso ajudar?', isMinha: false },
-        { id: 2, text: 'Gostaria de saber sobre o status do meu pedido.', isMinha: true },
     ]);
 
     // Função para enviar mensagem
-    const handleSend = () => {
+    const handleSend = async () => {
         if (inputText.trim() === '') return;
 
-        const newMessage = {
-            id: messages.length + 1,
-            text: inputText,
-            isMinha: true, // Define que a mensagem é do usuário atual
+        // 1. Adiciona IMEDIATAMENTE a mensagem do usuário na tela (UX otimista)
+        const userMessageText = inputText;
+        const newUserMessage = {
+            id: Date.now(), // Usa timestamp para ID único
+            text: userMessageText,
+            isMinha: true,
         };
 
-        setMessages([...messages, newMessage]);
+        setMessages(prevMessages => [...prevMessages, newUserMessage]);
         setInputText(''); // Limpa o input
+        setIsLoading(true); // Ativa o loading
+
+        try {
+            // 2. Envia para a API
+            const token = await AsyncStorage.getItem('userToken');
+            const response = await fetch(api, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                // ATENÇÃO: Verifique se seu backend espera "question", "message" ou "prompt"
+                body: JSON.stringify({
+                    pergunta: userMessageText 
+                }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // 3. Adiciona a resposta da IA na tela
+                // ATENÇÃO: Verifique se seu backend devolve "answer", "reply", "text", etc.
+                const botResponse = {
+                    id: Date.now() + 1,
+                    text: data.resposta || "Recebi, mas não veio texto na resposta.", 
+                    isMinha: false,
+                };
+                setMessages(prevMessages => [...prevMessages, botResponse]);
+            } else {
+                Alert.alert("Erro", "O servidor retornou um erro.");
+                console.log("Erro API:", data);
+            }
+
+        } catch (error) {
+            console.error(error);
+            Alert.alert("Erro", "Falha na conexão com o chat.");
+            
+            // Opcional: Remover a mensagem do usuário se falhar, ou mostrar um ícone de erro nela
+        } finally {
+            setIsLoading(false); // Desativa o loading
+        }
     };
 
     return (
-        // Removi o SafeAreaProvider pois ele deve ficar apenas no App.tsx
-        <SafeAreaView style={estilos.safeArea}>
+         <SafeAreaProvider>
             <KeyboardAwareScrollView
-                contentContainerStyle={estilos.scrollContainer}
+                contentContainerStyle={{ flexGrow: 1 }}
                 enableOnAndroid={true}
-                extraScrollHeight={20} // Ajuste fino para o teclado não cobrir o input
-                keyboardShouldPersistTaps="handled"
-            >
+                extraScrollHeight={70}
+                keyboardShouldPersistTaps="handled">
+                    
+        <SafeAreaView style={estilos.safeArea}>
+             
                 
                 {/* 1. HEADER */}
                 <View style={estilos.headerContainer}>
@@ -86,8 +136,10 @@ export default function Chat() {
                     </TouchableOpacity>
                 </View>
 
-            </KeyboardAwareScrollView>
+            
         </SafeAreaView>
+        </KeyboardAwareScrollView>
+        </SafeAreaProvider>
     );
 }
 

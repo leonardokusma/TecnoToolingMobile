@@ -1,8 +1,8 @@
-// email,nome, matricula, emailcarf
-//senha
-//cargo,departamento.
+
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Fontisto from '@expo/vector-icons/Fontisto';
+import { router } from "expo-router";
+import { useState } from "react";
 import { Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -10,13 +10,74 @@ import logo from '../assets/01.png';
 import Button from '../components/Button';
 
 export default function Cadastro() {
+    const api = 'http://192.168.0.103:3001/users';
+
+
+    const [InputEmail, setInputEmail] = useState('');
+    const [InputSenha, setInputSenha] = useState('');
+    const [InputConfirmaSenha, SetInputConfirmaSenha] = useState('');
+    const [InputMatricula, SetInputMatricula] = useState('');
+    const [InputNome, SetInputNome] = useState('');
+    const [errorMessage, setErrorMessage] = useState('');
+    const [loading, setLoading] = useState(false);
+
+    const cargo = 1;
+    const setor = 1;
+
+
+    async function handleLCadastro() {
+        // Limpa estados anteriores
+        setErrorMessage('');
+
+        if (!InputEmail || !InputSenha) {
+            setErrorMessage('Por favor, preencha todos os campos.');
+            return;
+        }
+        if (InputSenha.length < 8) {
+            setErrorMessage('Senha deve ser maior que 8 caracteres.');
+        }
+
+        try {
+            const response = await fetch(api, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    nome: InputNome,
+                    email: InputEmail, // ou username, dependendo do seu backend
+                    password: InputSenha,
+                    confirm_password: InputConfirmaSenha,
+                    matricula: parseInt(InputMatricula),
+                    idDepartamento: setor,
+                    idCargo: cargo
+                }),
+            });
+
+            const data = await response.json();
+            
+            if (response.ok) {
+
+                router.replace('/login');
+            } else {
+                // 3. Falha: A API retornou erro (ex: 401 ou 400)
+                setErrorMessage('Dados Inválidos!');
+            }
+
+        } catch (error) {
+            console.error(error);
+            setErrorMessage('Erro de conexão. Verifique se o servidor está rodando.');
+        } finally {
+            setLoading(false);
+        }
+    }
 
     return (
         <SafeAreaProvider>
             <KeyboardAwareScrollView
                 contentContainerStyle={{ flexGrow: 1 }}
                 enableOnAndroid={true}
-                extraScrollHeight={50}
+                extraScrollHeight={70}
                 keyboardShouldPersistTaps="handled">
                 <SafeAreaView style={estilos.ScreenCo}>
                     <View style={estilos.conteiner}>
@@ -24,12 +85,28 @@ export default function Cadastro() {
                             style={estilos.Imagem}
                         />
                         <View style={estilos.conteinerInputs}>
+
+                            {errorMessage ? <Text style={estilos.Erro}> {errorMessage} </Text> : null}
+
+                            <Text style={estilos.text}>Nome</Text>
+                            <View style={estilos.inputs}>
+                                <Fontisto name="person" size={20} color="gray" style={estilos.icone} />
+                                <TextInput
+                                    placeholder='Digite seu Email'
+                                    style={{ flex: 1 }}
+                                    value={InputNome}
+                                    onChangeText={SetInputNome}
+                                />
+                            </View>
+
                             <Text style={estilos.text}>Email</Text>
                             <View style={estilos.inputs}>
                                 <Fontisto name="email" size={20} color="gray" style={estilos.icone} />
                                 <TextInput
                                     placeholder='Digite seu Email'
                                     style={{ flex: 1 }}
+                                    value={InputEmail}
+                                    onChangeText={setInputEmail}
                                 />
                             </View>
 
@@ -39,6 +116,8 @@ export default function Cadastro() {
                                 <TextInput
                                     placeholder='Digite uma senha'
                                     style={{ flex: 1 }}
+                                    value={InputSenha}
+                                    onChangeText={setInputSenha}
                                 />
                             </View>
 
@@ -48,6 +127,8 @@ export default function Cadastro() {
                                 <TextInput
                                     placeholder='confirme a sua senha'
                                     style={{ flex: 1 }}
+                                    value={InputConfirmaSenha}
+                                    onChangeText={SetInputConfirmaSenha}
                                 />
                             </View>
 
@@ -57,12 +138,15 @@ export default function Cadastro() {
                                 <TextInput
                                     placeholder='Digite sua matricula'
                                     style={{ flex: 1 }}
+                                    value={InputMatricula}
+                                    onChangeText={SetInputMatricula}
                                 />
                             </View>
 
 
                         </View>
-                        <Button style={estilos.button}>
+                        <Button style={estilos.button}
+                            onPress={handleLCadastro}>
                             Cadastrar
                         </Button>
                     </View>
@@ -121,4 +205,10 @@ const estilos = StyleSheet.create({
         justifyContent: 'center',
         marginBottom: '20%',
     },
+    Erro: {
+        color: 'red',
+        fontWeight: 700,
+        marginTop: 5,
+        textAlign: 'center'
+    }
 })
