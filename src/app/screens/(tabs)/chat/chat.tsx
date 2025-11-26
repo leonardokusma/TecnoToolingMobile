@@ -32,7 +32,6 @@ export default function Chat() {
     const handleSend = async () => {
         if (inputText.trim() === '') return;
 
-        // 1. Adiciona IMEDIATAMENTE a mensagem do usuário na tela (UX otimista)
         const userMessageText = inputText;
         const newUserMessage = {
             id: Date.now(), // Usa timestamp para ID único
@@ -53,7 +52,6 @@ export default function Chat() {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`,
                 },
-                // ATENÇÃO: Verifique se seu backend espera "question", "message" ou "prompt"
                 body: JSON.stringify({
                     pergunta: userMessageText 
                 }),
@@ -62,8 +60,7 @@ export default function Chat() {
             const data = await response.json();
 
             if (response.ok) {
-                // 3. Adiciona a resposta da IA na tela
-                // ATENÇÃO: Verifique se seu backend devolve "answer", "reply", "text", etc.
+
                 const botResponse = {
                     id: Date.now() + 1,
                     text: data.resposta || "Recebi, mas não veio texto na resposta.", 
@@ -79,18 +76,19 @@ export default function Chat() {
             console.error(error);
             Alert.alert("Erro", "Falha na conexão com o chat.");
             
-            // Opcional: Remover a mensagem do usuário se falhar, ou mostrar um ícone de erro nela
         } finally {
             setIsLoading(false); // Desativa o loading
         }
     };
+
+    
 
     return (
          <SafeAreaProvider>
             <KeyboardAwareScrollView
                 contentContainerStyle={{ flexGrow: 1 }}
                 enableOnAndroid={true}
-                extraScrollHeight={70}
+                extraScrollHeight={180}
                 keyboardShouldPersistTaps="handled">
                     
         <SafeAreaView style={estilos.safeArea}>
@@ -105,7 +103,6 @@ export default function Chat() {
                     />
                 </View>
 
-                {/* 2. ÁREA DE MENSAGENS */}
                 <View style={estilos.messagesContainer}>
                     {messages.map((msg, index) => (
                         <View 
@@ -182,7 +179,7 @@ const estilos = StyleSheet.create({
     },
     bubbleMinha: {
         alignSelf: 'flex-end', // Alinha à direita
-        backgroundColor: '#1135d6', // Azul do seu tema
+        backgroundColor:'#185579', // Azul do seu tema
         borderBottomRightRadius: 0,
     },
     bubbleOutro: {
@@ -221,7 +218,7 @@ const estilos = StyleSheet.create({
         maxHeight: 100, // Limite de altura se o texto for longo
     },
     sendButton: {
-        backgroundColor: '#1135d6',
+        backgroundColor: '#185579',
         borderRadius: 25,
         width: 50,
         height: 50,

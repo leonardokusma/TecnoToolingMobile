@@ -15,7 +15,7 @@ export default function Routes() {
                     backgroundColor: '#FFFF',
                     borderTopColor: 'transparent'
                 },
-                tabBarActiveTintColor: '#1135d6ff',
+                tabBarActiveTintColor: '#185579',
                 tabBarItemStyle: {
                     paddingBottom: 5,
                     paddingTop: 5,

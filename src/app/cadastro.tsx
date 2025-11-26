@@ -125,7 +125,7 @@ export default function Cadastro() {
                             <View style={estilos.inputs}>
                                 <AntDesign name="lock" size={20} color="gray" style={estilos.icone} />
                                 <TextInput
-                                    placeholder='confirme a sua senha'
+                                    placeholder='Confirme a sua senha'
                                     style={{ flex: 1 }}
                                     value={InputConfirmaSenha}
                                     onChangeText={SetInputConfirmaSenha}
